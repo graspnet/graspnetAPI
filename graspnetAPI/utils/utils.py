@@ -729,9 +729,13 @@ def center_depth(depths, center, open_point, upper_point):
 
     **Output:**
 
-    - depth: float of the grasp depth.
+    - depth: grasp depth, or zero if the rounded center is outside the image.
     '''
-    return depths[int(round(center[1])), int(round(center[0]))]
+    x, y = np.rint(center)
+    height, width = depths.shape
+    if 0 <= x < width and 0 <= y < height:
+        return depths[int(y), int(x)]
+    return 0
 
 def batch_center_depth(depths, centers, open_points, upper_points):
     '''
@@ -747,11 +751,14 @@ def batch_center_depth(depths, centers, open_points, upper_points):
 
     **Output:**
 
-    - depths: numpy array of the grasp depth of shape (-1).
+    - depths: grasp depths of shape (N,), with zero for out-of-image centers.
     '''
-    x = np.round(centers[:,0]).astype(np.int32)
-    y = np.round(centers[:,1]).astype(np.int32)
-    return depths[y, x]
+    x, y = np.rint(centers).T
+    height, width = depths.shape
+    valid = (0 <= x) & (x < width) & (0 <= y) & (y < height)
+    samples = np.zeros(len(centers), dtype=depths.dtype)
+    samples[valid] = depths[y[valid].astype(np.intp), x[valid].astype(np.intp)]
+    return samples
 
 def key_point_2_rotation(center_xyz, open_point_xyz, upper_point_xyz):
     '''
